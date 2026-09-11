@@ -6,7 +6,10 @@ from pypdf import PdfReader, PdfWriter
 DOWNLOADS_DIR = Path(__file__).parent / "downloads"
 OUTPUT_DIR = Path(__file__).parent / "papers"
 
-COURSE_CODE_RE = re.compile(r"Course Code:\s*([^\n]+)")
+# [ \t]* (not \s*) between the label and the code — \s also matches
+# newlines, which previously let an empty code field bleed into
+# capturing the *next line* ("Course Name: ...") as if it were the code.
+COURSE_CODE_RE = re.compile(r"Course Code:[ \t]*([^\n]*)")
 SEMESTER_NUM_RE = re.compile(r"(\d+)")
 
 
