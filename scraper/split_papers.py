@@ -17,10 +17,15 @@ def extract_course_code(text: str) -> str | None:
     m = COURSE_CODE_RE.search(text)
     if not m:
         return None
+    raw = m.group(1)
+    # Some layouts put "Course Name:" on the same line as the code
+    # (e.g. "PERUT412 Course Name: CNC MACHINES") — cut it off there so
+    # it doesn't get swept into the code.
+    raw = re.split(r"Course Name", raw, maxsplit=1)[0]
     # PDF text extraction sometimes inserts stray whitespace or punctuation
     # inside/around a course code (e.g. "PBCVT 404" or "-PCMET205" instead
     # of "PBCVT404"/"PCMET205") — keep only letters and digits.
-    code = re.sub(r"[^A-Za-z0-9]", "", m.group(1))
+    code = re.sub(r"[^A-Za-z0-9]", "", raw)
     return code or None
 
 
