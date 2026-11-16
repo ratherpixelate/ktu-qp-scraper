@@ -150,6 +150,7 @@ activemq-data/
 # Environments
 .env
 .envrc
+.token_cache
 .venv
 env/
 venv/

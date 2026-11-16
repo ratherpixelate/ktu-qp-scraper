@@ -1,3 +1,4 @@
+import argparse
 import re
 from pathlib import Path
 
@@ -29,7 +30,9 @@ def extract_course_code(text: str) -> str | None:
     return code or None
 
 
-def split_bundle(pdf_path: Path, semester_num: str, branch_name: str) -> None:
+def split_bundle(pdf_path: Path, semester_num: str, branch_name: str, output_dir: Path = OUTPUT_DIR) -> list[Path]:
+    """Split a bundled PDF into individual subject papers.
+    Returns the list of generated PDF paths."""
     reader = PdfReader(pdf_path)
     page_texts = [page.extract_text() or "" for page in reader.pages]
     page_codes = [extract_course_code(t) for t in page_texts]
@@ -42,17 +45,19 @@ def split_bundle(pdf_path: Path, semester_num: str, branch_name: str) -> None:
 
     if not boundaries:
         print(f"  [warn] no subject boundaries found in {pdf_path.name}, skipping")
-        return
+        return []
 
     if boundaries[0] != 0:
         print(f"  [warn] {pdf_path.name}: {boundaries[0]} leading page(s) before first "
               f"subject boundary — discarding them")
 
+    saved_paths: list[Path] = []
     seen_codes: dict[str, int] = {}  # subject_code -> first start page, for dup detection
 
     for idx, start in enumerate(boundaries):
         end = boundaries[idx + 1] if idx + 1 < len(boundaries) else len(reader.pages)
         subject_code = page_codes[start]
+        assert subject_code is not None
 
         if subject_code in seen_codes:
             print(f"  [warn] {subject_code} appears again at pages {start}-{end - 1} "
@@ -64,20 +69,23 @@ def split_bundle(pdf_path: Path, semester_num: str, branch_name: str) -> None:
         for p in range(start, end):
             writer.add_page(reader.pages[p])
 
-        out_dir = OUTPUT_DIR / semester_num / branch_name / subject_code
+        out_dir = output_dir / semester_num / branch_name / subject_code
         out_dir.mkdir(parents=True, exist_ok=True)
         out_path = out_dir / f"{subject_code} (MOD).pdf"
 
         with open(out_path, "wb") as f:
             writer.write(f)
         print(f"  [saved] {out_path}")
+        saved_paths.append(out_path)
+
+    return saved_paths
 
 
-def main():
-    if not DOWNLOADS_DIR.exists():
-        raise SystemExit(f"{DOWNLOADS_DIR} does not exist — run fetch_qps.py first")
+def split_all_bundles(downloads_dir: Path = DOWNLOADS_DIR, output_dir: Path = OUTPUT_DIR) -> None:
+    if not downloads_dir.exists():
+        raise SystemExit(f"{downloads_dir} does not exist — run fetch_qps.py first")
 
-    for semester_dir in sorted(DOWNLOADS_DIR.iterdir()):
+    for semester_dir in sorted(downloads_dir.iterdir()):
         if not semester_dir.is_dir():
             continue
 
@@ -90,9 +98,26 @@ def main():
         for pdf_path in sorted(semester_dir.glob("*.pdf")):
             branch_name = pdf_path.stem  # e.g. "GROUP A" or "COMPUTER SCIENCE AND ENGINEERING"
             print(f"\n[{semester_dir.name}] {branch_name}")
-            split_bundle(pdf_path, semester_num, branch_name)
+            split_bundle(pdf_path, semester_num, branch_name, output_dir)
 
     print("\nFinished splitting all bundles :]")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Split bundled KTU question papers into per-subject PDFs")
+    parser.add_argument("--downloads-dir", type=Path, default=DOWNLOADS_DIR, help="Path to raw downloads directory")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR, help="Path to papers output directory")
+    parser.add_argument("--file", type=Path, help="Split a single PDF file (requires --semester and --branch)")
+    parser.add_argument("--semester", type=str, help="Semester number for single file mode")
+    parser.add_argument("--branch", type=str, help="Branch name for single file mode")
+    args = parser.parse_args()
+
+    if args.file:
+        if not args.semester or not args.branch:
+            raise SystemExit("Single file mode requires --semester and --branch to be specified.")
+        split_bundle(args.file, args.semester, args.branch, args.output_dir)
+    else:
+        split_all_bundles(args.downloads_dir, args.output_dir)
 
 
 if __name__ == "__main__":
