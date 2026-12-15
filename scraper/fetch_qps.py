@@ -86,7 +86,7 @@ def print_manual_token_help() -> None:
     )
 
 
-async def get_token_via_browser(page: Page, timeout_ms: int = 60000) -> str:
+async def get_token_via_browser(page: Page, timeout_ms: int = 120000) -> str:
     """Acquire token by listening for api.ktu.edu.in requests on an active page."""
     token_future: asyncio.Future[str] = asyncio.get_event_loop().create_future()
 
@@ -99,6 +99,7 @@ async def get_token_via_browser(page: Page, timeout_ms: int = 60000) -> str:
     page.on("request", on_request)
 
     print("Navigating to https://ktu.edu.in/academics/scheme...")
+    print("[prompt] Browser window open. If a Cloudflare Turnstile prompt appears, please complete it in the browser window.")
     await page.goto("https://ktu.edu.in/academics/scheme", timeout=timeout_ms, wait_until="domcontentloaded")
 
     try:

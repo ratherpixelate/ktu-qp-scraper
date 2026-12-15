@@ -1,3 +1,13 @@
+<h3 align="center"> Archived </h3>
+
+<p align="center">
+KTU's website now uses Cloudflare Turnstile, which blocks automated scraping,
+so the scraper no longer works.
+The repo is archived until further notice and is no longer maintained.
+</p>
+
+---
+
 # KTU Model Question Papers Scraper
 
 Downloads and organizes **KTU (APJ Abdul Kalam Technological University) B.Tech model / previous year question papers** (2024 scheme) directly from ktu.edu.in — split into clean, per-subject PDFs ready for exam prep.
